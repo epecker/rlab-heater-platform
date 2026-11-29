@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RLAB Heater Plant</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h3l2.5-9 4 13 3-9 1.5 5H21"/></svg>
+      <h1 id="lab-name">RLAB Heater Plant</h1>
+    </div>
+    <div class="top-right">
+      <div id="plant-status" class="status" hidden><span class="dot" aria-hidden="true"></span><span id="plant-status-text"></span></div>
+      <div id="shift-info" class="shift" hidden><span id="shift-until"></span><span id="shift-left" class="shift-left"></span></div>
+      <span id="att-info" class="att" hidden></span>
+      <span id="user-name" class="user"></span>
+      <button id="lang-btn" class="link-btn" type="button"></button>
+      <button id="signout-btn" class="link-btn" type="button" hidden data-i18n="head.signout"></button>
+    </div>
+  </header>
+
+  <main>
+    <section id="screen-loading" class="narrow">
+      <p class="lead" data-i18n="app.loading"></p>
+    </section>
+
+    <section id="screen-login" class="narrow" hidden>
+      <h2 class="page-title" data-i18n="login.title"></h2>
+      <p class="lead" data-i18n="login.lead"></p>
+      <form id="login-form" class="form" novalidate>
+        <label for="login-email" data-i18n="login.email"></label>
+        <input id="login-email" name="email" type="email" autocomplete="username" required>
+        <label for="login-password" data-i18n="login.password"></label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+        <p id="login-error" class="field-error" role="alert" hidden></p>
+        <button id="login-submit" class="primary" type="submit" data-i18n="login.submit"></button>
+      </form>
+      <p><a id="platform-link" href="#" target="_blank" rel="noopener" hidden data-i18n="login.platform"></a></p>
+      <div id="demo-box" class="demo" hidden></div>
+    </section>
+
+    <section id="screen-wait" class="narrow" hidden>
+      <h2 id="wait-title" class="page-title"></h2>
+      <p id="wait-lead" class="lead"></p>
+      <h3 id="wait-upcoming-title" data-i18n="wait.upcoming" hidden></h3>
+      <ul id="wait-list" class="shift-list"></ul>
+      <p class="row">
+        <button id="wait-check" class="primary" type="button" data-i18n="wait.check"></button>
+        <a id="wait-platform" href="#" target="_blank" rel="noopener" hidden data-i18n="login.platform"></a>
+      </p>
+      <p id="wait-error" class="field-error" role="alert" hidden></p>
+    </section>
+
+    <section id="screen-link" class="narrow" hidden>
+      <h2 id="link-title" class="page-title"></h2>
+      <p id="link-lead" class="lead"></p>
+      <p class="row">
+        <button id="link-retry" class="primary" type="button" data-i18n="link.retry" hidden></button>
+        <button id="link-signin" class="ghost" type="button" data-i18n="link.signin"></button>
+      </p>
+    </section>
+
+    <section id="screen-lab" hidden>
+      <div id="banner" class="banner" role="status" hidden></div>
+
+      <section class="modes" aria-labelledby="mode-title">
+        <div class="modes-head">
+          <h2 id="mode-title" data-i18n="mode.title"></h2>
+          <p id="mode-hint" class="hint"></p>
+        </div>
+        <div class="modes-body">
+          <button id="stop-btn" class="stop" type="button">
+            <span class="stop-icon" aria-hidden="true"></span><span data-i18n="mode.stop"></span>
+          </button>
+          <ol id="mode-track" class="track"></ol>
+        </div>
+      </section>
+
+      <div class="bench">
+        <div class="col-main">
+          <section class="card">
+            <div class="readout">
+              <div class="temp" aria-live="off">
+                <span class="temp-label" data-i18n="read.temp"></span>
+                <span><span id="temp-value" class="temp-value">–</span><span class="temp-unit">°C</span></span>
+              </div>
+              <dl class="facts">
+                <div><dt id="ref-label"></dt><dd id="ref-value">–</dd></div>
+                <div><dt data-i18n="read.out"></dt><dd id="out-value">–</dd></div>
+              </dl>
+              <div class="tools">
+                <div id="window-seg" class="seg" role="group"></div>
+                <button id="csv-btn" class="ghost" type="button" data-i18n="chart.csv"></button>
+              </div>
+            </div>
+            <div id="chart-temp" class="chart chart-tall"></div>
+            <div class="chart-head">
+              <h3 class="chart-title" data-i18n="chart.out"></h3>
+              <div id="out-tabs" class="seg" role="group"></div>
+            </div>
+            <div id="chart-out" class="chart"></div>
+          </section>
+
+          <section class="card">
+            <h2 data-i18n="act.title"></h2>
+            <ul id="activity" class="activity"></ul>
+          </section>
+        </div>
+
+        <div class="col-side">
+          <section id="video-card" class="card" hidden>
+            <h2 data-i18n="video.title"></h2>
+            <div class="video-frame"><iframe id="video" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe></div>
+          </section>
+          <section class="card">
+            <h2 data-i18n="params.title"></h2>
+            <div id="params"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="footer" class="foot"></footer>
+  <div id="toast" class="toast" role="alert" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

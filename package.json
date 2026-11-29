@@ -1,0 +1,15 @@
+{
+  "name": "rlab-heater",
+  "version": "1.0.0",
+  "description": "Web application for the FIUBA remote heater-plant lab: MQTT bridge + Laboratorios Remotos access control",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server/index.js",
+    "demo": "node tools/demo.js",
+    "test": "node --test",
+    "mqtt:check": "node tools/mqtt-check.js",
+    "platform:list": "node tools/platform-list.js"
+  }
+}
