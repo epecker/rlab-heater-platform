@@ -4,6 +4,7 @@ export const texts = {
   es: {
     'app.loading': 'Cargando…',
     'lang.switch': 'English',
+    'nav.plant': 'La planta',
     'lang.switchLabel': 'Cambiar idioma a inglés',
 
     'login.title': 'Ingresá con tu cuenta de Laboratorios Remotos',
@@ -148,6 +149,7 @@ export const texts = {
   en: {
     'app.loading': 'Loading…',
     'lang.switch': 'Español',
+    'nav.plant': 'About the plant',
     'lang.switchLabel': 'Switch language to Spanish',
 
     'login.title': 'Sign in with your Laboratorios Remotos account',

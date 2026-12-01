@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Planta térmica calefactora</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="plant.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h3l2.5-9 4 13 3-9 1.5 5H21"/></svg>
+      <h1 id="lab-name">RLAB Heater Plant - FIUBA</h1>
+    </div>
+    <div class="top-right">
+      <a class="link-btn" href="./"><span class="es">Volver al laboratorio</span><span class="en">Back to the lab</span></a>
+      <button id="lang-btn" class="link-btn" type="button"><span class="es">English</span><span class="en">Español</span></button>
+    </div>
+  </header>
+
+  <main class="doc">
+    <div class="doc-head">
+      <h2 class="doc-title"><span class="es">Control de temperatura de una planta térmica calefactora</span><span class="en">Temperature control of a heating thermal plant</span></h2>
+      <div class="doc-lead es">
+        <p>En este laboratorio, los y las estudiantes pueden interactuar con una planta térmica calefactora eligiendo entre un conjunto de leyes de control y configurando sus parámetros.</p>
+        <p>La planta es un sistema termoeléctrico de dinámica lenta, cuyo comportamiento es fácilmente entendible para un curso básico de control automático. Se trata de un sistema SISO, con una entrada (la tensión aplicada al actuador termoeléctrico) y una salida (la temperatura). El control está implementado en un PLC con entradas y salidas digitales y analógicas.</p>
+        <p>Las paredes del recinto son de chapa galvanizada, con un vidrio en el frente para observar el funcionamiento del actuador. Si bien el vidrio intercambia mucho calor con el ambiente, es muy útil con fines didácticos.</p>
+        <p>A continuación se describe en detalle cada componente del laboratorio.</p>
+      </div>
+      <div class="doc-lead en">
+        <p>In this lab, students can interact with a heating thermal plant by choosing among a set of control laws and setting their parameters.</p>
+        <p>The plant is a slow thermoelectric system whose behaviour is easy to understand in a basic automatic-control course. It is a SISO system, with one input (the voltage applied to the thermoelectric actuator) and one output (the temperature). The control runs on a PLC with digital and analog inputs and outputs.</p>
+        <p>The enclosure's walls are galvanized sheet metal, with a glass front to watch the actuator at work. Although the glass exchanges a lot of heat with the surroundings, it is very useful for teaching.</p>
+        <p>Each part of the lab is described in detail below.</p>
+      </div>
+      <nav class="toc" aria-label="Contenido / Contents">
+        <a href="#planta"><span class="es">Planta térmica calefactora</span><span class="en">Heating thermal plant</span></a>
+        <a href="#tablero"><span class="es">Tablero de control</span><span class="en">Control panel</span></a>
+        <a href="#salidas"><span class="es">Formas de entregar potencia</span><span class="en">Ways to deliver power</span></a>
+        <a href="#controladores"><span class="es">Controladores disponibles</span><span class="en">Available controllers</span></a>
+        <a href="#modos"><span class="es">Modos de control</span><span class="en">Control modes</span></a>
+      </nav>
+    </div>
+
+    <!-- ===================================================== plant -->
+    <section id="planta" class="doc-section with-figure">
+      <div class="doc-text">
+        <h3><span class="es">Planta térmica calefactora</span><span class="en">Heating thermal plant</span></h3>
+        <div class="es">
+          <p>La planta está constituida por un gabinete de chapa galvanizada y un actuador termoeléctrico formado por seis lámparas incandescentes de 100&nbsp;W alimentadas con 220&nbsp;V. Casi toda la potencia eléctrica que reciben las lámparas se convierte en calor dentro del gabinete.</p>
+          <p>La variable de proceso a controlar es la temperatura del aire en el interior del gabinete. Para medirla se utiliza una sonda <strong>PT100</strong>.</p>
+          <p>La planta tiene una dinámica lenta y se comporta aproximadamente como un sistema de primer orden con acción positiva: con las lámparas encendidas, la temperatura sube cada vez más despacio hacia un valor final; apagadas, la temperatura baja hasta alcanzar la temperatura ambiente. Abrir el gabinete constituye una perturbación: entra aire frío y la temperatura cae.</p>
+        </div>
+        <div class="en">
+          <p>The plant consists of a galvanized sheet-metal cabinet and a thermoelectric actuator made of six 100&nbsp;W incandescent lamps powered at 220&nbsp;V. Almost all the electric power the lamps receive turns into heat inside the cabinet.</p>
+          <p>The process variable to control is the air temperature inside the cabinet. It is measured with a <strong>PT100</strong> probe.</p>
+          <p>The plant has slow dynamics and behaves roughly like a first-order system with positive action: with the lamps on, the temperature rises ever more slowly towards a final value; with them off, it falls until it reaches room temperature. Opening the cabinet is a disturbance: cold air comes in and the temperature drops.</p>
+        </div>
+      </div>
+      <figure class="photo photo-narrow">
+        <img src="img/planta.jpg" width="421" height="591" alt="Gabinete abierto con seis lámparas encendidas en la base y la sonda PT100 en la parte superior. / Open cabinet with six lit lamps at the bottom and the PT100 probe at the top.">
+        <figcaption><span class="es">El gabinete abierto: las lámparas (calefactor) abajo y la PT100 arriba.</span><span class="en">The cabinet open: the lamps (heater) at the bottom and the PT100 at the top.</span></figcaption>
+      </figure>
+    </section>
+
+    <!-- ===================================================== panel -->
+    <section id="tablero" class="doc-section with-figure">
+      <div class="doc-text">
+        <h3><span class="es">Tablero de control</span><span class="en">Control panel</span></h3>
+        <dl class="parts es">
+          <div><dt>PLC Siemens S7-1200</dt><dd>Cuenta con salidas digitales a transistor, entradas analógicas y un módulo de salidas analógicas. Lee la temperatura, ejecuta el controlador del modo elegido y maneja las salidas digitales y analógicas.</dd></div>
+          <div><dt>Transmisor PT100</dt><dd>Convierte la resistencia de la PT100 en una señal que lee una entrada analógica del PLC.</dd></div>
+          <div><dt>Relé de estado sólido</dt><dd>Genera la señal PWM de potencia que enciende y apaga las lámparas. Como no tiene contactos mecánicos, soporta conmutaciones a alta frecuencia sin desgaste.</dd></div>
+          <div><dt>Dimmer</dt><dd>Genera una señal sinusoidal recortada que entrega a las lámparas una fracción de la potencia de red, de forma continua, según el valor de la salida analógica del PLC.</dd></div>
+          <div><dt>Relé selector Dimmer/Relé</dt><dd>Conecta las lámparas a uno de los dos caminos anteriores: el relé de estado sólido o el dimmer.</dd></div>
+        </dl>
+        <dl class="parts en">
+          <div><dt>Siemens S7-1200 PLC</dt><dd>Has transistor digital outputs, analog inputs and an analog output module. It reads the temperature, runs the controller of the selected mode and drives the digital and analog outputs.</dd></div>
+          <div><dt>PT100 transmitter</dt><dd>Turns the PT100's resistance into a signal read by one of the PLC's analog inputs.</dd></div>
+          <div><dt>Solid-state relay</dt><dd>Produces the power PWM signal that switches the lamps on and off. Having no mechanical contacts, it withstands high-frequency switching without wear.</dd></div>
+          <div><dt>Dimmer</dt><dd>Produces a phase-cut sine wave that delivers a continuous fraction of the mains power to the lamps, set by the value of the PLC's analog output.</dd></div>
+          <div><dt>Dimmer/relay selector</dt><dd>Connects the lamps to one of the two paths above: the solid-state relay or the dimmer.</dd></div>
+        </dl>
+      </div>
+      <figure class="photo">
+        <img src="img/tablero.jpg" width="706" height="800" alt="Tablero con el PLC, el transmisor PT100, el relé de estado sólido, el dimmer y el relé selector, cada uno señalado. / Panel with the PLC, PT100 transmitter, solid-state relay, dimmer and selector relay, each labelled.">
+        <figcaption><span class="es">El tablero, con cada componente señalado.</span><span class="en">The panel, with each component labelled.</span></figcaption>
+      </figure>
+    </section>
+
+    <!-- ===================================================== outputs -->
+    <section id="salidas" class="doc-section">
+      <h3><span class="es">Formas de entregar potencia a las lámparas</span><span class="en">Ways to deliver power to the lamps</span></h3>
+      <p class="es">El controlador determina cuánta potencia aplicar, como un valor entre 0 y 100&nbsp;%. Ese valor llega a las lámparas como una señal PWM o como una señal sinusoidal recortada, y el relé selector se encarga de conectar una de estas señales al actuador.</p>
+      <p class="en">The controller determines how much power to apply, as a value between 0 and 100&nbsp;%. That value reaches the lamps either as a PWM signal or as a phase-cut sine wave, and the selector relay connects one of these signals to the actuator.</p>
+
+      <figure class="diagram">
+        <div class="diagram-scroll">
+          <svg viewBox="0 0 900 420" role="img" aria-labelledby="dg-title">
+            <title id="dg-title">PLC → relé de estado sólido (PWM) o dimmer (analógica) → relé selector → lámparas; PT100 → transmisor → PLC. / PLC → solid-state relay (PWM) or dimmer (analog) → selector relay → lamps; PT100 → transmitter → PLC.</title>
+            <defs>
+              <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk"/></marker>
+              <marker id="ara" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-a"/></marker>
+              <marker id="arh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-h"/></marker>
+            </defs>
+
+            <!-- PLC -->
+            <rect x="30" y="110" width="170" height="200" rx="8" class="d-box d-plc"/>
+            <text x="115" y="140" text-anchor="middle" class="d-t">PLC S7-1200</text>
+            <text x="115" y="188" text-anchor="middle" class="d-s es">controlador del modo</text>
+            <text x="115" y="188" text-anchor="middle" class="d-s en">mode's controller</text>
+            <text x="190" y="164" text-anchor="end" class="d-p">DQ</text>
+            <text x="190" y="214" text-anchor="end" class="d-p">DQ</text>
+            <text x="190" y="264" text-anchor="end" class="d-p">AQ</text>
+            <text x="115" y="300" text-anchor="middle" class="d-p">AI</text>
+
+            <!-- SSR -->
+            <rect x="330" y="130" width="160" height="60" rx="8" class="d-box"/>
+            <text x="410" y="156" text-anchor="middle" class="d-t es">Relé de estado</text>
+            <text x="410" y="174" text-anchor="middle" class="d-t es">sólido</text>
+            <text x="410" y="165" text-anchor="middle" class="d-t en">Solid-state relay</text>
+            <line x1="200" y1="160" x2="328" y2="160" class="d-e" marker-end="url(#ar)"/>
+            <text x="264" y="151" text-anchor="middle" class="d-l">PWM</text>
+
+            <!-- dimmer -->
+            <rect x="330" y="230" width="160" height="60" rx="8" class="d-box"/>
+            <text x="410" y="265" text-anchor="middle" class="d-t">Dimmer</text>
+            <line x1="200" y1="260" x2="328" y2="260" class="d-e" marker-end="url(#ar)"/>
+            <text x="264" y="251" text-anchor="middle" class="d-l es">analógica</text>
+            <text x="264" y="251" text-anchor="middle" class="d-l en">analog</text>
+
+            <!-- selector -->
+            <rect x="580" y="130" width="130" height="160" rx="8" class="d-box d-sel"/>
+            <text x="645" y="120" text-anchor="middle" class="d-t es">Relé selector</text>
+            <text x="645" y="120" text-anchor="middle" class="d-t en">Selector relay</text>
+            <text x="645" y="310" text-anchor="middle" class="d-s">Dimmer/Relé</text>
+            <circle cx="590" cy="160" r="4" class="d-dot"/>
+            <circle cx="590" cy="260" r="4" class="d-dot"/>
+            <circle cx="700" cy="210" r="4" class="d-dot"/>
+            <line x1="490" y1="160" x2="586" y2="160" class="d-e" marker-end="url(#ar)"/>
+            <text x="537" y="151" text-anchor="middle" class="d-l es">todo o nada</text>
+            <text x="537" y="151" text-anchor="middle" class="d-l en">on or off</text>
+            <line x1="490" y1="260" x2="586" y2="260" class="d-e" marker-end="url(#ar)"/>
+            <text x="537" y="251" text-anchor="middle" class="d-l es">fracción</text>
+            <text x="537" y="251" text-anchor="middle" class="d-l en">fraction</text>
+            <!-- switch blade: drawn towards the relay contact, as in PWM modes -->
+            <line x1="700" y1="210" x2="612" y2="166" class="d-blade"/>
+            <line x1="200" y1="210" x2="576" y2="210" class="d-ctl" marker-end="url(#ara)"/>
+            <text x="388" y="222" text-anchor="middle" class="d-la es">elige el camino según el modo</text>
+            <text x="388" y="222" text-anchor="middle" class="d-la en">picks the path from the mode</text>
+
+            <!-- plant -->
+            <rect x="770" y="110" width="110" height="200" rx="8" class="d-box d-plant"/>
+            <text x="825" y="140" text-anchor="middle" class="d-t es">Gabinete</text>
+            <text x="825" y="140" text-anchor="middle" class="d-t en">Cabinet</text>
+            <text x="825" y="230" text-anchor="middle" class="d-s es">6 lámparas</text>
+            <text x="825" y="230" text-anchor="middle" class="d-s en">6 lamps</text>
+            <text x="825" y="248" text-anchor="middle" class="d-s">× 100 W</text>
+            <circle cx="805" cy="270" r="9" class="d-lamp"/>
+            <circle cx="825" cy="270" r="9" class="d-lamp"/>
+            <circle cx="845" cy="270" r="9" class="d-lamp"/>
+            <rect x="815" y="158" width="20" height="40" rx="4" class="d-probe"/>
+            <text x="825" y="214" text-anchor="middle" class="d-p">PT100</text>
+            <line x1="704" y1="210" x2="768" y2="210" class="d-e d-power" marker-end="url(#arh)"/>
+            <text x="736" y="201" text-anchor="middle" class="d-lh">220 V</text>
+
+            <!-- measurement -->
+            <rect x="330" y="350" width="160" height="50" rx="8" class="d-box"/>
+            <text x="410" y="380" text-anchor="middle" class="d-t es">Transmisor PT100</text>
+            <text x="410" y="380" text-anchor="middle" class="d-t en">PT100 transmitter</text>
+            <polyline points="825,312 825,375 492,375" class="d-e" marker-end="url(#ar)"/>
+            <text x="660" y="366" text-anchor="middle" class="d-l es">resistencia de la PT100</text>
+            <text x="660" y="366" text-anchor="middle" class="d-l en">PT100 resistance</text>
+            <polyline points="328,375 115,375 115,312" class="d-e" marker-end="url(#ar)"/>
+            <text x="222" y="366" text-anchor="middle" class="d-l es">temperatura</text>
+            <text x="222" y="366" text-anchor="middle" class="d-l en">temperature</text>
+          </svg>
+        </div>
+        <figcaption>
+          <span class="es">El relé de estado sólido y el dimmer generan, a partir de la tensión de red (220&nbsp;V), las señales que alimentan a las lámparas; el relé selector conecta una de estas señales a las lámparas.</span>
+          <span class="en">From the 220&nbsp;V mains, the solid-state relay and the dimmer generate the signals that power the lamps; the selector relay connects one of these signals to the lamps.</span>
+        </figcaption>
+      </figure>
+
+      <figure class="waves">
+        <div class="wave-grid">
+          <div class="wave">
+            <h4><span class="es">Señal PWM</span><span class="en">PWM signal</span></h4>
+            <svg viewBox="0 32 470 196" role="img" aria-labelledby="w1-title">
+              <title id="w1-title">Tres períodos de igual duración T con ciclos de trabajo de 25, 50 y 80 %. / Three periods of equal length T with duty cycles of 25, 50 and 80 %.</title>
+              <defs>
+                <marker id="wa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="w-mk"/></marker>
+              </defs>
+              <line x1="54" y1="170" x2="434" y2="170" class="w-axis"/>
+<line x1="60" y1="176" x2="60" y2="52" class="w-axis"/>
+<text x="50" y="74" text-anchor="end" class="w-l">100 %</text>
+<text x="50" y="174" text-anchor="end" class="w-l">0</text>
+<line x1="60" y1="60" x2="60" y2="200" class="w-grid"/>
+<line x1="180" y1="60" x2="180" y2="200" class="w-grid"/>
+<line x1="300" y1="60" x2="300" y2="200" class="w-grid"/>
+<line x1="420" y1="60" x2="420" y2="200" class="w-grid"/>
+<path d="M60.0,170.0 L60.0,170.0 L60.0,70.0 L90.0,70.0 L90.0,170.0 L180.0,170.0 L180.0,70.0 L240.0,70.0 L240.0,170.0 L300.0,170.0 L300.0,70.0 L396.0,70.0 L396.0,170.0 L420.0,170.0" class="w-sig"/>
+<text x="75.0" y="62" text-anchor="middle" class="w-v">25 %</text>
+<line x1="63" y1="194" x2="177" y2="194" class="w-dim" marker-start="url(#wa)" marker-end="url(#wa)"/>
+<text x="120.0" y="210" text-anchor="middle" class="w-l">T</text>
+<text x="210.0" y="62" text-anchor="middle" class="w-v">50 %</text>
+<line x1="183" y1="194" x2="297" y2="194" class="w-dim" marker-start="url(#wa)" marker-end="url(#wa)"/>
+<text x="240.0" y="210" text-anchor="middle" class="w-l">T</text>
+<text x="348.0" y="62" text-anchor="middle" class="w-v">80 %</text>
+<line x1="303" y1="194" x2="417" y2="194" class="w-dim" marker-start="url(#wa)" marker-end="url(#wa)"/>
+<text x="360.0" y="210" text-anchor="middle" class="w-l">T</text>
+<text x="436" y="174" class="w-l">t</text>
+            </svg>
+            <p class="es">El período T es siempre el mismo; lo que cambia es la fracción del período en que las lámparas están encendidas (ciclo de trabajo).</p>
+            <p class="en">The period T stays the same; what changes is the fraction of each period in which the lamps are on (the duty cycle).</p>
+          </div>
+          <div class="wave">
+            <h4><span class="es">Señal sinusoidal recortada (dimmer)</span><span class="en">Phase-cut sine wave (dimmer)</span></h4>
+            <svg viewBox="0 20 470 222" role="img" aria-labelledby="w2-title">
+              <title id="w2-title">Tensión de red recortada: en cada semiciclo la señal vale cero desde el cruce por cero hasta que se dispara el TRIAC, con α = 60° y luego α = 120°. / Mains voltage cut in phase: in each half-cycle the signal is zero from the zero crossing until the TRIAC fires, with α = 60° and then α = 120°.</title>
+              <defs>
+                <marker id="wn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="w-mk-a"/></marker>
+              </defs>
+              <line x1="54" y1="120" x2="434.0" y2="120" class="w-axis"/>
+<path d="M60.0,120.0 L62.0,115.7 L64.0,111.4 L66.0,107.1 L68.0,102.9 L70.0,98.8 L72.0,94.8 L74.0,90.9 L76.0,87.1 L78.0,83.6 L80.0,80.1 L82.0,76.9 L84.0,73.9 L86.0,71.1 L88.0,68.6 L90.0,66.3 L92.0,64.3 L94.0,62.5 L96.0,61.0 L98.0,59.8 L100.0,58.9 L102.0,58.3 L104.0,58.0 L106.0,58.0 L108.0,58.3 L110.0,58.9 L112.0,59.8 L114.0,61.0 L116.0,62.5 L118.0,64.3 L120.0,66.3 L122.0,68.6 L124.0,71.1 L126.0,73.9 L128.0,76.9 L130.0,80.1 L132.0,83.6 L134.0,87.1 L136.0,90.9 L138.0,94.8 L140.0,98.8 L142.0,102.9 L144.0,107.1 L146.0,111.4 L148.0,115.7 L150.0,120.0 L152.0,124.3 L154.0,128.6 L156.0,132.9 L158.0,137.1 L160.0,141.2 L162.0,145.2 L164.0,149.1 L166.0,152.9 L168.0,156.4 L170.0,159.9 L172.0,163.1 L174.0,166.1 L176.0,168.9 L178.0,171.4 L180.0,173.7 L182.0,175.7 L184.0,177.5 L186.0,179.0 L188.0,180.2 L190.0,181.1 L192.0,181.7 L194.0,182.0 L196.0,182.0 L198.0,181.7 L200.0,181.1 L202.0,180.2 L204.0,179.0 L206.0,177.5 L208.0,175.7 L210.0,173.7 L212.0,171.4 L214.0,168.9 L216.0,166.1 L218.0,163.1 L220.0,159.9 L222.0,156.4 L224.0,152.9 L226.0,149.1 L228.0,145.2 L230.0,141.2 L232.0,137.1 L234.0,132.9 L236.0,128.6 L238.0,124.3 L240.0,120.0 L242.0,115.7 L244.0,111.4 L246.0,107.1 L248.0,102.9 L250.0,98.8 L252.0,94.8 L254.0,90.9 L256.0,87.1 L258.0,83.6 L260.0,80.1 L262.0,76.9 L264.0,73.9 L266.0,71.1 L268.0,68.6 L270.0,66.3 L272.0,64.3 L274.0,62.5 L276.0,61.0 L278.0,59.8 L280.0,58.9 L282.0,58.3 L284.0,58.0 L286.0,58.0 L288.0,58.3 L290.0,58.9 L292.0,59.8 L294.0,61.0 L296.0,62.5 L298.0,64.3 L300.0,66.3 L302.0,68.6 L304.0,71.1 L306.0,73.9 L308.0,76.9 L310.0,80.1 L312.0,83.6 L314.0,87.1 L316.0,90.9 L318.0,94.8 L320.0,98.8 L322.0,102.9 L324.0,107.1 L326.0,111.4 L328.0,115.7 L330.0,120.0 L332.0,124.3 L334.0,128.6 L336.0,132.9 L338.0,137.1 L340.0,141.2 L342.0,145.2 L344.0,149.1 L346.0,152.9 L348.0,156.4 L350.0,159.9 L352.0,163.1 L354.0,166.1 L356.0,168.9 L358.0,171.4 L360.0,173.7 L362.0,175.7 L364.0,177.5 L366.0,179.0 L368.0,180.2 L370.0,181.1 L372.0,181.7 L374.0,182.0 L376.0,182.0 L378.0,181.7 L380.0,181.1 L382.0,180.2 L384.0,179.0 L386.0,177.5 L388.0,175.7 L390.0,173.7 L392.0,171.4 L394.0,168.9 L396.0,166.1 L398.0,163.1 L400.0,159.9 L402.0,156.4 L404.0,152.9 L406.0,149.1 L408.0,145.2 L410.0,141.2 L412.0,137.1 L414.0,132.9 L416.0,128.6 L418.0,124.3 L420.0,120.0" class="w-ref"/>
+<path d="M60.0,120.0 L90.0,120.0 L90.0,66.3 L91.5,64.8 L93.0,63.4 L94.5,62.1 L96.0,61.0 L97.5,60.1 L99.0,59.4 L100.5,58.8 L102.0,58.3 L103.5,58.1 L105.0,58.0 L106.5,58.1 L108.0,58.3 L109.5,58.8 L111.0,59.4 L112.5,60.1 L114.0,61.0 L115.5,62.1 L117.0,63.4 L118.5,64.8 L120.0,66.3 L121.5,68.0 L123.0,69.8 L124.5,71.8 L126.0,73.9 L127.5,76.2 L129.0,78.5 L130.5,81.0 L132.0,83.6 L133.5,86.2 L135.0,89.0 L136.5,91.9 L138.0,94.8 L139.5,97.8 L141.0,100.8 L142.5,104.0 L144.0,107.1 L145.5,110.3 L147.0,113.5 L148.5,116.8 L150.0,120.0" class="w-sig"/>
+<path d="M150.0,120.0 L180.0,120.0 L180.0,173.7 L181.5,175.2 L183.0,176.6 L184.5,177.9 L186.0,179.0 L187.5,179.9 L189.0,180.6 L190.5,181.2 L192.0,181.7 L193.5,181.9 L195.0,182.0 L196.5,181.9 L198.0,181.7 L199.5,181.2 L201.0,180.6 L202.5,179.9 L204.0,179.0 L205.5,177.9 L207.0,176.6 L208.5,175.2 L210.0,173.7 L211.5,172.0 L213.0,170.2 L214.5,168.2 L216.0,166.1 L217.5,163.8 L219.0,161.5 L220.5,159.0 L222.0,156.4 L223.5,153.8 L225.0,151.0 L226.5,148.1 L228.0,145.2 L229.5,142.2 L231.0,139.2 L232.5,136.0 L234.0,132.9 L235.5,129.7 L237.0,126.5 L238.5,123.2 L240.0,120.0" class="w-sig"/>
+<path d="M240.0,120.0 L300.0,120.0 L300.0,66.3 L301.5,68.0 L303.0,69.8 L304.5,71.8 L306.0,73.9 L307.5,76.2 L309.0,78.5 L310.5,81.0 L312.0,83.6 L313.5,86.2 L315.0,89.0 L316.5,91.9 L318.0,94.8 L319.5,97.8 L321.0,100.8 L322.5,104.0 L324.0,107.1 L325.5,110.3 L327.0,113.5 L328.5,116.8 L330.0,120.0" class="w-sig"/>
+<path d="M330.0,120.0 L390.0,120.0 L390.0,173.7 L391.5,172.0 L393.0,170.2 L394.5,168.2 L396.0,166.1 L397.5,163.8 L399.0,161.5 L400.5,159.0 L402.0,156.4 L403.5,153.8 L405.0,151.0 L406.5,148.1 L408.0,145.2 L409.5,142.2 L411.0,139.2 L412.5,136.0 L414.0,132.9 L415.5,129.7 L417.0,126.5 L418.5,123.2 L420.0,120.0" class="w-sig"/>
+<circle cx="60.0" cy="120" r="3" class="w-zero"/>
+<circle cx="150.0" cy="120" r="3" class="w-zero"/>
+<circle cx="240.0" cy="120" r="3" class="w-zero"/>
+<circle cx="330.0" cy="120" r="3" class="w-zero"/>
+<circle cx="420.0" cy="120" r="3" class="w-zero"/>
+<line x1="62.0" y1="134" x2="88.0" y2="134" class="w-dim" marker-start="url(#wa)" marker-end="url(#wa)"/>
+<text x="75.0" y="150" text-anchor="middle" class="w-l">α</text>
+<line x1="124.0" y1="40.3" x2="94.0" y2="62.3" class="w-note" marker-end="url(#wn)"/>
+<text x="128.0" y="36.3" class="w-n es">disparo del TRIAC</text>
+<text x="128.0" y="36.3" class="w-n en">TRIAC fires</text>
+<text x="150.0" y="216" text-anchor="middle" class="w-v">α = 60°</text>
+<text x="150.0" y="232" text-anchor="middle" class="w-l es">≈ 80 % de la potencia</text>
+<text x="150.0" y="232" text-anchor="middle" class="w-l en">≈ 80 % of full power</text>
+<text x="330.0" y="216" text-anchor="middle" class="w-v">α = 120°</text>
+<text x="330.0" y="232" text-anchor="middle" class="w-l es">≈ 20 % de la potencia</text>
+<text x="330.0" y="232" text-anchor="middle" class="w-l en">≈ 20 % of full power</text>
+<text x="436.0" y="124" class="w-l">t</text>
+            </svg>
+            <p class="es">Después de cada cruce por cero la señal vale cero; tras un retardo α se dispara el TRIAC y deja pasar el resto del semiciclo. Con α = 60° llega cerca del 80&nbsp;% de la potencia; con α = 120°, cerca del 20&nbsp;%. La línea punteada es la tensión de red completa.</p>
+            <p class="en">After each zero crossing the signal is zero; after a delay α the TRIAC fires and lets the rest of the half-cycle through. With α = 60° about 80&nbsp;% of the power gets through; with α = 120°, about 20&nbsp;%. The dotted line is the full mains voltage.</p>
+          </div>
+        </div>
+      </figure>
+
+      <div class="two-col">
+        <div class="path">
+          <h4><span class="es">Salida digital con PWM, por el relé de estado sólido</span><span class="en">Digital output with PWM, through the solid-state relay</span></h4>
+          <div class="es">
+            <p>Una salida digital del PLC solo puede estar encendida o apagada. Para aplicar, por ejemplo, un 30&nbsp;% de potencia, el PLC enciende las lámparas al 100&nbsp;% durante el 30&nbsp;% de cada período y las apaga el resto: es la <strong>modulación por ancho de pulso</strong> (PWM).</p>
+            <p>Como la planta tiene una constante de tiempo lenta, del orden de minutos, promedia estos pulsos, y el efecto es casi el mismo que aplicar una potencia constante del 30&nbsp;%. Por eso el período del PWM tiene que ser mucho más corto que el tiempo de respuesta de la planta. A través del vidrio del gabinete se puede observar el parpadeo de las lámparas.</p>
+          </div>
+          <div class="en">
+            <p>A PLC digital output can only be on or off. To apply, say, 30&nbsp;% power, the PLC turns the lamps fully on for 30&nbsp;% of each period and off for the rest: this is <strong>pulse-width modulation</strong> (PWM).</p>
+            <p>Since the plant has a slow time constant, of the order of minutes, it averages these pulses, and the effect is almost the same as applying a constant 30&nbsp;% of the power. That is why the PWM period must be much shorter than the plant's response time. Through the cabinet's glass you can see the lamps blink.</p>
+          </div>
+        </div>
+        <div class="path">
+          <h4><span class="es">Salida analógica, por el dimmer</span><span class="en">Analog output, through the dimmer</span></h4>
+          <div class="es">
+            <p>Una salida analógica del PLC entrega un valor continuo. El dimmer lo usa para dejar pasar solo una parte de cada semiciclo de la tensión de red, así que las lámparas reciben una potencia reducida y constante. En este caso, a través del vidrio se observa que las lámparas brillan con distinta intensidad, pero sin parpadear.</p>
+            <p>La relación entre la orden y la potencia que reciben las lámparas no es necesariamente lineal: duplicar el valor de la salida no siempre duplica la potencia entregada.</p>
+          </div>
+          <div class="en">
+            <p>A PLC analog output delivers a continuous value. The dimmer uses it to let through only part of each half-cycle of the mains voltage, so the lamps receive a steady, reduced power. In this case, through the glass you can see the lamps glow at different intensities, but without blinking.</p>
+            <p>The relation between the command and the power the lamps receive is not necessarily linear: doubling the output value does not always double the power delivered.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== controllers -->
+    <section id="controladores" class="doc-section">
+      <h3><span class="es">Controladores disponibles</span><span class="en">Available controllers</span></h3>
+      <p class="es">Los tres controladores comparan la temperatura medida con la temperatura deseada y determinan la potencia que deben entregar las lámparas. Los parámetros que aparecen a continuación tienen los mismos nombres que en el panel de control del laboratorio.</p>
+      <p class="en">All three controllers compare the measured temperature with the desired temperature and determine the power the lamps must deliver. The parameters below have the same names as in the lab's control panel.</p>
+
+      <div class="ctrl">
+        <h4><span class="es">Control ON-OFF con histéresis</span><span class="en">ON-OFF control with hysteresis</span></h4>
+        <p class="params"><span class="es">Parámetros:</span><span class="en">Parameters:</span> <span class="es">límite inferior, límite superior</span><span class="en">low limit, high limit</span></p>
+        <div class="es">
+          <p>Si la temperatura cae por debajo del límite inferior, enciende las lámparas al 100&nbsp;%; si supera el límite superior, las apaga. Entre los dos límites mantiene lo que estaba haciendo. Esa banda, la histéresis, evita que conmute continuamente cerca de un único valor.</p>
+          <p>La temperatura oscila dentro de la banda y un poco por fuera, a causa de la inercia térmica de la planta. Una banda más angosta reduce la oscilación, pero hace que la señal de control conmute más seguido.</p>
+        </div>
+        <div class="en">
+          <p>If the temperature drops below the low limit, it turns the lamps fully on; if it goes above the high limit, it turns them off. Between the two limits it keeps doing what it was doing. That band, the hysteresis, stops it from switching constantly around a single value.</p>
+          <p>The temperature oscillates inside the band and a little beyond it, because of the plant's thermal inertia. A narrower band reduces the oscillation, but makes the control signal switch more often.</p>
+        </div>
+      </div>
+
+      <div class="ctrl">
+        <h4><span class="es">Control PID</span><span class="en">PID control</span></h4>
+        <p class="params"><span class="es">Parámetros:</span><span class="en">Parameters:</span> <span class="es">referencia, Kp, Ti, Td; tiempo de muestreo (solo lectura)</span><span class="en">setpoint, Kp, Ti, Td; sampling time (read only)</span></p>
+        <p class="es">El PLC usa la instrucción <strong>PID_Compact</strong> de TIA Portal, que calcula la salida con la siguiente expresión, en el dominio de Laplace:</p>
+        <p class="en">The PLC uses TIA Portal's <strong>PID_Compact</strong> instruction, which computes the output with the following expression, in the Laplace domain:</p>
+        <div class="formula-math">
+          <math display="block">
+            <mi>y</mi><mo>=</mo><msub><mi>K</mi><mi>p</mi></msub>
+            <mrow><mo>[</mo>
+              <mrow><mo>(</mo><mi>b</mi><mo>·</mo><mi>w</mi><mo>−</mo><mi>x</mi><mo>)</mo></mrow>
+              <mo>+</mo>
+              <mfrac><mn>1</mn><mrow><msub><mi>T</mi><mi>I</mi></msub><mo>·</mo><mi>s</mi></mrow></mfrac>
+              <mrow><mo>(</mo><mi>w</mi><mo>−</mo><mi>x</mi><mo>)</mo></mrow>
+              <mo>+</mo>
+              <mfrac><mrow><msub><mi>T</mi><mi>D</mi></msub><mo>·</mo><mi>s</mi></mrow><mrow><mi>a</mi><mo>·</mo><msub><mi>T</mi><mi>D</mi></msub><mo>·</mo><mi>s</mi><mo>+</mo><mn>1</mn></mrow></mfrac>
+              <mrow><mo>(</mo><mi>c</mi><mo>·</mo><mi>w</mi><mo>−</mo><mi>x</mi><mo>)</mo></mrow>
+            <mo>]</mo></mrow>
+          </math>
+        </div>
+        <div class="es">
+          <p>donde <em>y</em> es la salida (0 a 100&nbsp;%), <em>w</em> la referencia, <em>x</em> la temperatura medida y <em>s</em> el operador de Laplace. Desde el panel del laboratorio se ajustan:</p>
+          <ul>
+            <li><strong>Kp</strong>, la ganancia proporcional, que responde al error actual. Más Kp, respuesta más rápida, pero con más sobrepico y, si es excesivo, oscilación.</li>
+            <li><strong>Ti</strong>, el tiempo de acción integral, en segundos. La acción integral acumula el error para eliminar el error en estado estacionario: un Ti más chico la hace más fuerte, y también aumenta el sobrepico.</li>
+            <li><strong>Td</strong>, el tiempo de acción derivativa, en segundos. La acción derivativa reacciona a la velocidad con que cambia la temperatura y amortigua la respuesta, pero amplifica el ruido de la medición; por eso está filtrada, con el coeficiente <em>a</em>.</li>
+          </ul>
+          <p>Los coeficientes <em>b</em> (ponderación de la acción proporcional), <em>c</em> (ponderación de la acción derivativa) y <em>a</em> (retardo de la acción derivativa) se fijan en la configuración del PLC y no se modifican desde el panel. Con <em>b</em> y <em>c</em> menores que 1, un cambio brusco de referencia produce un salto menor en la salida.</p>
+          <p>La salida se calcula una vez por tiempo de muestreo; en los modos PWM, ese tiempo es también el período del PWM.</p>
+        </div>
+        <div class="en">
+          <p>where <em>y</em> is the output (0 to 100&nbsp;%), <em>w</em> the setpoint, <em>x</em> the measured temperature and <em>s</em> the Laplace operator. From the lab panel you set:</p>
+          <ul>
+            <li><strong>Kp</strong>, the proportional gain, which responds to the present error. More Kp gives a faster response, but more overshoot and, if excessive, oscillation.</li>
+            <li><strong>Ti</strong>, the integral action time, in seconds. The integral action accumulates the error to remove the steady-state error: a smaller Ti makes it stronger, and also increases overshoot.</li>
+            <li><strong>Td</strong>, the derivative action time, in seconds. The derivative action reacts to how fast the temperature changes and damps the response, but amplifies measurement noise; that is why it is filtered, with the coefficient <em>a</em>.</li>
+          </ul>
+          <p>The coefficients <em>b</em> (proportional action weighting), <em>c</em> (derivative action weighting) and <em>a</em> (derivative delay coefficient) are set in the PLC configuration and are not changed from the panel. With <em>b</em> and <em>c</em> below 1, a sudden setpoint change causes a smaller jump in the output.</p>
+          <p>The output is computed once per sampling time; in the PWM modes, that time is also the PWM period.</p>
+        </div>
+      </div>
+
+      <div class="ctrl">
+        <h4><span class="es">Control por realimentación de estados con acción integral</span><span class="en">State-feedback control with integral action</span></h4>
+        <p class="params"><span class="es">Parámetros:</span><span class="en">Parameters:</span> <span class="es">referencia, K, Ki, Kaw; tiempo de muestreo (solo lectura)</span><span class="en">setpoint, K, Ki, Kaw; sampling time (read only)</span></p>
+        <p class="formula">u = −K · x + Ki · ∫ ( <span class="es">referencia − temperatura</span><span class="en">setpoint − temperature</span> ) dt</p>
+        <div class="es">
+          <ul>
+            <li><strong>K</strong> es la ganancia de realimentación del estado x de la planta. Con un modelo de primer orden, el estado es la temperatura.</li>
+            <li><strong>Ki</strong> es la ganancia de la acción integral, que lleva la temperatura a la referencia sin error en estado estacionario.</li>
+            <li><strong>Kaw</strong> es el anti-windup. Cuando la salida se satura en 0 o 100&nbsp;%, descarga el integrador para que no siga acumulando error y la temperatura no se pase de largo al salir de la saturación.</li>
+          </ul>
+        </div>
+        <div class="en">
+          <ul>
+            <li><strong>K</strong> is the feedback gain on the plant's state x. With a first-order model, the state is the temperature.</li>
+            <li><strong>Ki</strong> is the gain of the integral action, which brings the temperature to the setpoint with no steady-state error.</li>
+            <li><strong>Kaw</strong> is the anti-windup. When the output saturates at 0 or 100&nbsp;%, it bleeds the integrator so it stops accumulating error and the temperature does not overshoot when leaving saturation.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== modes -->
+    <section id="modos" class="doc-section">
+      <h3><span class="es">Modos de control</span><span class="en">Control modes</span></h3>
+      <p class="es">Cada modo combina un controlador con un camino de salida. Los modos se recorren en orden, del 1 al 5; Detener vuelve al 0 desde cualquiera.</p>
+      <p class="en">Each mode combines a controller with an output path. The modes are stepped through in order, 1 to 5; Stop returns to 0 from any of them.</p>
+      <div class="table-scroll">
+        <table class="modes-table">
+          <thead>
+            <tr>
+              <th scope="col"><span class="es">Modo</span><span class="en">Mode</span></th>
+              <th scope="col"><span class="es">Controlador</span><span class="en">Controller</span></th>
+              <th scope="col"><span class="es">Camino hacia las lámparas</span><span class="en">Path to the lamps</span></th>
+              <th scope="col"><span class="es">Gráfico de salida en el panel</span><span class="en">Output chart in the panel</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><b>0</b> STOP</td><td><span class="es">ninguno</span><span class="en">none</span></td><td><span class="es">lámparas apagadas</span><span class="en">lamps off</span></td><td>–</td></tr>
+            <tr><td><b>1</b> ON-OFF</td><td><span class="es">ON-OFF con histéresis</span><span class="en">ON-OFF with hysteresis</span></td><td><span class="es">relé de estado sólido, todo o nada</span><span class="en">solid-state relay, on or off</span></td><td><span class="es">ON-OFF: salida ON-OFF</span><span class="en">ON-OFF: ON-OFF output</span></td></tr>
+            <tr><td><b>2</b> PID (PWM)</td><td>PID</td><td><span class="es">relé de estado sólido, PWM</span><span class="en">solid-state relay, PWM</span></td><td><span class="es">PID: salida PWM</span><span class="en">PID: PWM output</span></td></tr>
+            <tr><td><b>3</b> PID (dimmer)</td><td>PID</td><td>dimmer</td><td><span class="es">PID: salida analógica</span><span class="en">PID: analog output</span></td></tr>
+            <tr><td><b>4</b> <span class="es">Realim. de estados (PWM)</span><span class="en">State feedback (PWM)</span></td><td><span class="es">realimentación de estados</span><span class="en">state feedback</span></td><td><span class="es">relé de estado sólido, PWM</span><span class="en">solid-state relay, PWM</span></td><td><span class="es">Realim. de estados: salida PWM</span><span class="en">State feedback: PWM output</span></td></tr>
+            <tr><td><b>5</b> <span class="es">Realim. de estados (dimmer)</span><span class="en">State feedback (dimmer)</span></td><td><span class="es">realimentación de estados</span><span class="en">state feedback</span></td><td>dimmer</td><td><span class="es">Realim. de estados: salida analógica</span><span class="en">State feedback: analog output</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="es">Comparar los modos 2 y 3, o 4 y 5, muestra cómo influye el camino de salida con el mismo controlador.</p>
+      <p class="en">Comparing modes 2 and 3, or 4 and 5, shows how the output path matters with the same controller.</p>
+      <p><a class="back" href="./"><span class="es">Volver al laboratorio</span><span class="en">Back to the lab</span></a></p>
+    </section>
+  </main>
+
+  <footer id="footer" class="foot"></footer>
+  <script type="module" src="plant.js"></script>
+</body>
+</html>
