@@ -45,7 +45,7 @@ function createApp({ config, log = console, platform: injectedPlatform }) {
   function baseHeaders(res) {
     res.setHeader('Content-Security-Policy', csp);
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Referrer-Policy', 'no-referrer'); // an access link must not leak through Referer
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   }
 
   function json(res, status, body) {

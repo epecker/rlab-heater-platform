@@ -337,7 +337,7 @@ test('static files, security headers and path traversal', async () => {
     assert.match(csp, /script-src 'self'/);
     assert.match(csp, /frame-src https:\/\/video\.example/);
     assert.match(csp, /frame-ancestors 'self' https:\/\/laboratorios-remotos-test\.fi\.uba\.ar/);
-    assert.equal(home.headers.get('referrer-policy'), 'no-referrer');
+    assert.equal(home.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
     for (const p of ['/..%2fserver/config.js', '/%2e%2e/package.json', '/../.env']) {
       assert.equal((await fetch(h.base + p)).status, 404, p);
     }
