@@ -1,0 +1,17 @@
+# Keep secrets and everything not needed at run time out of the build context.
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+node_modules
+npm-debug.log*
+*.log
+test
+tools
+docs
+README.md
+Dockerfile
+.dockerignore
+docker-compose*.yml
+docker-compose*.yaml

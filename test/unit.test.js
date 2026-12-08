@@ -206,3 +206,18 @@ test('configuration refuses to start without a lab to protect', () => {
   assert.ok(buildConfig({ LAB_ID: 'abc' }).problems.length >= 2);
   assert.ok(buildConfig({ ...base, LAB_ID: 'abc', LAB_TIMEZONE: 'Mars/Olympus' }).problems.some((p) => p.includes('LAB_TIMEZONE')));
 });
+
+test('secrets can be read from files (Docker secrets)', () => {
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rlab-secret-'));
+  const file = path.join(dir, 'mqtt_password');
+  fs.writeFileSync(file, 's3cret\n');
+  const base = { PLATFORM_API_URL: 'https://x/api/v1', MQTT_URL: 'mqtts://h:8883', LAB_ID: 'abc' };
+  assert.equal(buildConfig({ ...base, MQTT_PASSWORD_FILE: file }).config.mqtt.password, 's3cret');
+  // a value given directly wins over the file
+  assert.equal(buildConfig({ ...base, MQTT_PASSWORD: 'direct', MQTT_PASSWORD_FILE: file }).config.mqtt.password, 'direct');
+  assert.ok(buildConfig({ ...base, SERVICE_PASSWORD_FILE: path.join(dir, 'missing') }).problems.some((p) => p.includes('SERVICE_PASSWORD_FILE')));
+  fs.rmSync(dir, { recursive: true, force: true });
+});

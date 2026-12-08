@@ -220,3 +220,166 @@ test/                tests
 ```
 
 The interface is in Spanish and English; texts are in `public/i18n.js`.
+
+## Despliegue en FIUBA (SSTIC)
+
+Esta sección resume lo que pide el documento *Requisitos para desplegar un
+sistema nuevo en la infraestructura FIUBA* (v1.0, 4/11/2026).
+
+### Tecnologías
+
+| Componente | Tecnología |
+|---|---|
+| Backend y frontend | Node.js 24 LTS, un único servicio. Sin dependencias npm: solo módulos nativos de Node. |
+| Frontend | HTML, CSS y JavaScript sin framework ni paso de build; lo sirve el mismo backend. Usa URLs relativas (`/api/...`), así que la misma imagen sirve para test y producción. |
+| Comunicación con la planta | MQTT 3.1.1 sobre TLS (cliente propio en `server/mqtt-lite.js`). |
+| Autenticación | API de la plataforma Laboratorios Remotos (PLAT-LR). |
+| Base de datos | Ninguna. |
+
+### Requisitos de recursos
+
+- CPU: mínima (menos de 0,1 núcleo en uso normal).
+- RAM: unos 60 MB en uso; alcanza con un límite de 256 MB.
+- Disco: ninguno además de la imagen. No usa volúmenes.
+- Puertos: un único puerto HTTP interno, **3000**, sin TLS (lo termina Traefik).
+- Salida a internet: el contenedor necesita conectarse a:
+  - el broker MQTT (HiveMQ Cloud), puerto **8883/TCP** (MQTT sobre TLS);
+  - la API de PLAT-LR por HTTPS (`laboratorios-remotos-test.fi.uba.ar` o `plataformalabrem.fi.uba.ar`).
+
+### Imagen
+
+```
+docker build -t rlab-heater:1.0.0 .
+```
+
+- Imagen oficial con versión fija (`node:24.22.1-alpine`); se puede subir el número de parche.
+- Una sola etapa: no hay `npm install` ni compilación, así que no quedan herramientas de build.
+- Corre con el usuario sin privilegios `node`.
+- Copia solo `package.json`, `server/` y `public/`; `.dockerignore` deja afuera `.env`, `.git`, tests y herramientas.
+- Ningún valor de entorno queda dentro de la imagen.
+- Escucha `SIGTERM` y se detiene ordenadamente.
+
+### Variables de entorno y secretos
+
+Toda la configuración va por variables de entorno. `.env.example` las lista
+todas, comentadas; las marcadas **[REQUIRED]** son obligatorias y la
+aplicación no arranca sin ellas (el log dice cuál falta).
+
+Secretos (**nunca** en el repositorio ni en la imagen):
+
+| Variable | Qué es |
+|---|---|
+| `MQTT_USERNAME`, `MQTT_PASSWORD` | Credenciales del broker MQTT. |
+| `SERVICE_EMAIL`, `SERVICE_PASSWORD` | Cuenta de servicio de PLAT-LR (docente o admin de la unidad académica), usada solo para registrar asistencia. |
+
+Cada secreto puede pasarse como variable o como archivo (Docker secrets):
+si se define `<NOMBRE>_FILE`, la aplicación lee el valor de ese archivo. Por
+ejemplo, `MQTT_PASSWORD_FILE=/run/secrets/mqtt_password`. Si están las dos,
+gana la variable.
+
+Valores que cambian entre test y producción:
+
+| Variable | Test | Producción |
+|---|---|---|
+| `PLATFORM_API_URL` | `https://laboratorios-remotos-test.fi.uba.ar/api/v1` | `https://plataformalabrem.fi.uba.ar/api/v1` |
+| `PLATFORM_LOGIN_URL` | `https://laboratorios-remotos-test.fi.uba.ar/login` | `https://plataformalabrem.fi.uba.ar/login` |
+| `LAB_ID`, `EXPERIENCE_ID` | ids de test | ids de producción |
+| `SERVICE_EMAIL`, `SERVICE_PASSWORD` | cuenta de test | cuenta de producción |
+
+Detrás de Traefik debe quedar `TRUST_PROXY=true` (es el valor del ejemplo).
+
+### Indicaciones para el compose / stack
+
+- **Una sola réplica** (`deploy.replicas: 1`). La aplicación no es stateless:
+  las sesiones están en memoria y mantiene una única conexión MQTT con la
+  planta. Con dos réplicas, un estudiante podría caer en una que no tiene su
+  sesión, y habría dos clientes enviando comandos a la misma planta. Si el
+  contenedor se reinicia, los usuarios conectados solo tienen que volver a
+  entrar por el enlace de la plataforma.
+- Sin volúmenes, sin base de datos y sin servicios auxiliares (cron, colas, workers).
+- Healthcheck: ya está en el `Dockerfile` (`GET /api/health`).
+- La aplicación se muestra dentro de un iframe de PLAT-LR. Los dominios permitidos
+  se controlan con `FRAME_ANCESTORS`; Traefik no debería agregar un
+  `X-Frame-Options` que lo impida.
+
+### Lo que no aplica
+
+- **Base de datos:** no usa. Todo el estado (sesiones, historial de 30 minutos
+  para los gráficos) está en memoria y se pierde al reiniciar, sin consecuencias.
+- **Correo:** no envía correos.
+- **Archivos:** no guarda archivos. La exportación CSV se genera en el navegador.
+- **Tareas programadas y colas:** no hay.
+
+### Autenticación y roles
+
+No usa Google SSO: los estudiantes entran con su cuenta de **Laboratorios
+Remotos (PLAT-LR)**, la plataforma de FIUBA que asigna los turnos. Así la
+aplicación sabe a quién le corresponde cada turno. La aplicación no tiene
+login propio y no guarda contraseñas: las credenciales se envían a la API de
+PLAT-LR y solo se conserva en memoria el token de la sesión.
+
+| Rol | Quién | Qué puede hacer |
+|---|---|---|
+| Estudiante | Usuario de PLAT-LR con turno asignado en este laboratorio (`LAB_ID`) | Operar la planta solo durante su turno. |
+| Staff | Emails listados en `STAFF_EMAILS` | Operar la planta en cualquier momento, sin turno. |
+
+No hay un "primer administrador": el staff se define con `STAFF_EMAILS`. Todos
+los permisos se verifican en el backend en cada petición. Hay límites de
+intentos de login y de comandos por sesión.
+
+### Arquitectura
+
+```
+navegador  --HTTPS-->  Traefik  --HTTP:3000-->  rlab-heater  --MQTT/TLS:8883-->  HiveMQ Cloud  <-->  Raspberry Pi  <-->  PLC
+                                                     |
+                                                     +--HTTPS-->  API de PLAT-LR
+```
+
+El navegador nunca se conecta al broker ni a PLAT-LR: el backend tiene las
+credenciales, verifica el turno y recién entonces reenvía datos y comandos.
+Los datos llegan al navegador por Server-Sent Events (`/api/stream`).
+
+### Operación
+
+- **Salud:** `GET /api/health` responde 200 mientras el servidor web funciona,
+  con un JSON como `{"ok":true,"broker":true,"plant":true,"sessions":1}`.
+  `broker` indica si hay conexión MQTT y `plant` si la planta está enviando
+  datos. Que `plant` sea `false` no es una falla del servicio: puede ser que la
+  planta esté apagada.
+- **Logs:** a stdout/stderr (`docker service logs <servicio>`). Registran el
+  arranque, la conexión MQTT, el registro de asistencia, el fin de cada turno y
+  cada comando enviado a la planta con el email de quien lo envió.
+- **Respaldo y restauración:** no hay datos que respaldar. Restaurar es volver
+  a desplegar la imagen con las mismas variables.
+
+### Servicios externos y costos
+
+| Servicio | Para qué se usa | ¿Tiene costo? | Plan o límite gratuito | Alternativa gratuita |
+|---|---|---|---|---|
+| HiveMQ Cloud | Broker MQTT entre la planta y la aplicación | No, en el plan gratuito | Plan gratuito (Serverless), con límites de conexiones y de tráfico mensual; el uso de este laboratorio está muy por debajo | Un broker propio (por ejemplo Mosquitto) en la infraestructura de FIUBA |
+| YouTube | Transmisión en vivo de la cámara, embebida en la página | No | Gratuito | Servidor de video propio (por ejemplo go2rtc o MediaMTX) |
+| API de PLAT-LR | Login, turnos y asistencia | No (es de FIUBA) | — | — |
+
+Las páginas no cargan nada de CDNs ni servicios de analítica: todo el código
+del frontend se sirve desde la propia aplicación.
+
+### Datos personales (Ley 25.326)
+
+- **Qué datos:** nombre y email de cada usuario, y los datos de su turno,
+  obtenidos de PLAT-LR al iniciar sesión. No se piden datos sensibles (DNI,
+  salud, etc.).
+- **Para qué:** verificar que el usuario tiene el turno en curso y registrar su
+  asistencia en PLAT-LR.
+- **Dónde quedan:** solo en memoria mientras dura la sesión; no hay base de
+  datos. Además, los logs guardan el email de quien envía cada comando, como
+  registro de auditoría; el plazo de conservación es el que SSTIC use para los
+  logs.
+- **Terceros:** la asistencia se registra en PLAT-LR (FIUBA). No se envían
+  datos personales al broker MQTT ni a YouTube.
+
+### Mantenimiento y versiones
+
+- Responsable: _completar (nombre, email, canal de contacto)_.
+- Tests: `npm test` (unitarios y de punta a punta, sin servicios externos).
+- Versiones: cada entrega lleva un tag `vX.Y.Z` en Git, igual a `version` en
+  `package.json`, y la imagen se etiqueta con el mismo número.

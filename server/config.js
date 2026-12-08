@@ -24,9 +24,28 @@ const bool = (v, d) => (v === undefined || v === '' ? d : /^(1|true|yes|on)$/i.t
 const num = (v, d) => (v === undefined || v === '' || !Number.isFinite(Number(v)) ? d : Number(v));
 const list = (v) => String(v || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 
-function buildConfig(env = process.env) {
+// Secrets can also come from a file (Docker/Swarm secrets): when KEY is empty
+// and KEY_FILE is set, the value is the content of that file, trimmed.
+const SECRET_KEYS = ['MQTT_USERNAME', 'MQTT_PASSWORD', 'SERVICE_EMAIL', 'SERVICE_PASSWORD'];
+
+function readSecretFiles(env, problems) {
+  const out = { ...env };
+  for (const key of SECRET_KEYS) {
+    const file = env[`${key}_FILE`];
+    if (!file || (env[key] !== undefined && env[key] !== '')) continue;
+    try {
+      out[key] = fs.readFileSync(file, 'utf8').trim();
+    } catch (e) {
+      problems.push(`${key}_FILE points to "${file}", which cannot be read (${e.code || e.message})`);
+    }
+  }
+  return out;
+}
+
+function buildConfig(rawEnv = process.env) {
   const problems = [];
   const warnings = [];
+  const env = readSecretFiles(rawEnv, problems);
 
   const cfg = {
     port: num(env.PORT, 3000),

@@ -10,7 +10,7 @@ if (Number(process.versions.node.split('.')[0]) < 18) {
 loadEnvFile();
 const { config, problems, warnings } = buildConfig();
 if (problems.length) {
-  console.error('Cannot start. Fix these settings in .env (see .env.example):');
+  console.error('Cannot start. Fix these settings (environment variables or .env; see .env.example):');
   for (const p of problems) console.error(`  - ${p}`);
   process.exit(1);
 }
