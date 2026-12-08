@@ -301,7 +301,9 @@ function buildLab() {
     num.textContent = m.id;
     const name = document.createElement('span');
     name.className = 'name';
-    b.append(num, name);
+    const act = document.createElement('span');
+    act.className = 'act';
+    b.append(num, name, act);
     b.addEventListener('click', () => sendMode(m.id));
     li.append(b);
     track.append(li);
@@ -513,7 +515,14 @@ function renderModes() {
     const isCurrent = id === current;
     const open = current !== undefined && id !== 0 && !isCurrent && (free || id === current + 1);
     li.className = isCurrent ? 'is-current' : open ? 'is-open' : current !== undefined && id < current ? 'is-done' : '';
-    b.lastChild.textContent = modeName(id);
+    const done = !isCurrent && !open && current !== undefined && id < current;
+    b.querySelector('.name').textContent = modeName(id);
+    b.querySelector('.act').textContent =
+      S.modeBusy === id ? t('mode.activating')
+      : isCurrent ? t('mode.active')
+      : open ? t('mode.activate')
+      : done || id === 0 || current === undefined ? ''
+      : t('mode.lockedShort');
     b.disabled = !open || !ok || S.modeBusy !== null;
     b.classList.toggle('is-busy', S.modeBusy === id);
     b.title = open ? t('mode.next', { name: modeName(id) }) : !isCurrent && id > 0 && !free ? t('mode.locked', { n: id - 1 }) : '';
@@ -526,7 +535,8 @@ function renderModes() {
   if (current === undefined) hint.textContent = t('mode.unknown');
   else {
     const last = !free && current === S.cfg.modes.length - 1;
-    hint.textContent = `${t('mode.current')}: ${modeName(current)}.${last ? ` ${t('mode.last')}` : ''}`;
+    const extra = last ? t('mode.last') : ok ? t('mode.howto') : '';
+    hint.textContent = `${t('mode.current')}: ${modeName(current)}.${extra ? ` ${extra}` : ''}`;
   }
   for (const g of GROUPS) {
     const box = document.querySelector(`.group[data-group="${g.id}"]`);

@@ -170,32 +170,55 @@ main { flex: 1; width: 100%; max-width: 1500px; margin: 0 auto; padding: 16px 20
 @media (prefers-color-scheme: dark) { .stop { color: #2a0b0a; } }
 .stop:disabled { opacity: 0.45; }
 .stop-icon { width: 13px; height: 13px; background: currentColor; border-radius: 2px; }
-.track { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
-.track li { position: relative; }
+/* Each mode is a real button card. The one you can press next is a solid,
+   raised accent button with an "Activate" label, so it reads as clickable. */
+.track { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+.track li { position: relative; display: flex; }
 .track li + li::before {
-  content: ""; position: absolute; top: 17px; right: 50%; width: 100%; height: 2px; background: var(--rule);
+  content: ""; position: absolute; top: 50%; left: -11px; width: 8px; height: 8px; margin-top: -4px;
+  border-top: 2px solid var(--axis); border-right: 2px solid var(--axis); transform: rotate(45deg);
 }
-.track li.is-done::before, .track li.is-current::before { background: var(--accent); }
+.track li.is-done::before, .track li.is-current::before, .track li.is-open::before { border-color: var(--accent); }
 .station {
-  position: relative; z-index: 1; width: 100%; display: grid; justify-items: center; gap: 6px;
-  background: none; border: 0; padding: 0 4px; text-align: center; color: var(--muted);
+  position: relative; width: 100%; min-height: 104px; display: grid; grid-template-rows: auto 1fr auto;
+  justify-items: center; align-items: center; gap: 4px; padding: 10px 6px 8px; text-align: center;
+  background: var(--page); color: var(--muted); border: 1px solid var(--rule); border-radius: 10px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
 }
 .station .num {
-  width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--panel); border: 2px solid var(--rule); font-weight: 700; font-variant-numeric: tabular-nums;
+  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  border: 2px solid currentColor; font-weight: 700; font-variant-numeric: tabular-nums;
 }
 .station .name { font-size: 0.85rem; line-height: 1.25; }
-.is-done .station { color: var(--ink-2); }
-.is-done .station .num { border-color: var(--accent); color: var(--accent); }
-.is-current .station { color: var(--ink); font-weight: 650; }
-.is-current .station .num { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 4px var(--accent-soft); }
-.is-open .station { color: var(--accent); font-weight: 650; }
-.is-open .station .num { border-color: var(--accent); border-style: dashed; color: var(--accent); }
-.is-open .station:hover:not(:disabled) .num { background: var(--accent-soft); border-style: solid; }
+.station .act { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.02em; min-height: 1.2em; }
 .station:disabled { cursor: default; }
-.is-open .station:disabled { opacity: 0.5; cursor: not-allowed; }
-.station.is-busy .num { animation: pulse 0.9s ease-in-out infinite alternate; }
+
+/* already passed */
+.is-done .station { color: var(--ink-2); background: var(--panel); }
+.is-done .station .num { color: var(--accent); }
+/* running now */
+.is-current .station {
+  color: var(--ink); font-weight: 650; background: var(--accent-soft);
+  border: 2px solid var(--accent); padding: 9px 5px 7px;
+}
+.is-current .station .num { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.is-current .station .act { color: var(--accent); }
+/* the one you can press */
+.is-open .station {
+  cursor: pointer; color: var(--accent-ink); font-weight: 650;
+  background: var(--accent); border-color: var(--accent);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--accent) 60%, #000), 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+.is-open .station .act {
+  padding: 2px 10px; border-radius: 999px; background: var(--accent-ink); color: var(--accent);
+}
+.is-open .station:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000), 0 8px 18px rgba(0, 0, 0, 0.22); }
+.is-open .station:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+.is-open .station:not(:disabled):not(.is-busy) { animation: invite 2.4s ease-in-out infinite; }
+.is-open .station:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+.station.is-busy { opacity: 1 !important; cursor: progress !important; animation: pulse 0.9s ease-in-out infinite alternate; }
 @keyframes pulse { to { box-shadow: 0 0 0 6px var(--accent-soft); } }
+@keyframes invite { 0%, 70%, 100% { outline: 0 solid transparent; } 85% { outline: 4px solid var(--accent-soft); outline-offset: 2px; } }
 
 .bench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: 14px; align-items: start; }
 .col-main, .col-side { display: grid; gap: 14px; min-width: 0; }
@@ -286,14 +309,16 @@ main { flex: 1; width: 100%; max-width: 1500px; margin: 0 auto; padding: 16px 20
   .top { padding: 10px 16px; }
   .modes-body { flex-direction: column; gap: 14px; }
   .stop { width: 100%; justify-content: center; }
-  .track { grid-template-columns: 1fr; gap: 6px; width: 100%; }
-  .track li + li::before { top: -8px; left: 17px; right: auto; width: 2px; height: 10px; }
-  .station { grid-template-columns: 36px 1fr; justify-items: start; align-items: center; gap: 12px; text-align: left; padding: 0; min-height: 44px; }
+  .track { grid-template-columns: 1fr; gap: 16px; width: 100%; }
+  .track li + li::before { top: -13px; left: 26px; margin-top: 0; transform: rotate(135deg); }
+  .station { min-height: 52px; grid-template-columns: 30px 1fr auto; grid-template-rows: auto; justify-items: start; gap: 12px; text-align: left; padding: 8px 12px; }
+  .is-current .station { padding: 7px 11px; }
   .temp-value { font-size: 2.8rem; }
   .tools { margin-left: 0; }
   .chart-tall .chart-plot { height: 260px; }
   .facts { gap: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .station.is-busy .num { animation: none; }
+  .station.is-busy, .is-open .station { animation: none !important; }
+  .station { transition: none; }
 }
